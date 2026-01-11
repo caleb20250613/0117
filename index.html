@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>夢妹以囚: 迷失於白晝</title>
+    
+    <!-- Leaflet Map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #0f172a;
+            color: #e2e8f0;
+            overflow: hidden; 
+            touch-action: none;
+        }
+        .tech-font {
+            font-family: 'Orbitron', sans-serif;
+        }
+        #map {
+            height: 100vh; 
+            height: 100dvh; 
+            width: 100vw;
+            z-index: 1;
+        }
+        .ui-overlay {
+            position: absolute;
+            z-index: 1000;
+            pointer-events: none;
+            width: 100%;
+            height: 100vh;
+            height: 100dvh; 
+            top: 0;
+            left: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding-bottom: max(20px, env(safe-area-inset-bottom));
+        }
+        .interactive {
+            pointer-events: auto;
+        }
+        
+        .modal-wrapper {
+            position: fixed;
+            inset: 0;
+            z-index: 3000;
+            background-color: rgba(0, 0, 0, 0.85); 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start; 
+            padding-top: 8vh; 
+            padding-left: 1rem;
+            padding-right: 1rem;
+            overflow-y: auto;
+            padding-bottom: 100px; 
+        }
+
+        .radar-pulse {
+            width: 20px;
+            height: 20px;
+            background: rgba(56, 189, 248, 0.9);
+            border-radius: 50%;
+            box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7);
+            animation: pulse-blue 2s infinite;
+        }
+        @keyframes pulse-blue {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 25px rgba(56, 189, 248, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+        }
+
+        .scan-line {
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(to right, transparent, #f97316, transparent);
+            position: absolute;
+            top: 0;
+            animation: scan 4s linear infinite;
+            z-index: 50;
+            pointer-events: none;
+            opacity: 0.5;
+        }
+        @keyframes scan {
+            0% { top: -10%; }
+            100% { top: 110%; }
+        }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        @keyframes glowing {
+            0% { box-shadow: 0 0 5px #f97316; }
+            50% { box-shadow: 0 0 20px #f97316, 0 0 10px #fdba74; }
+            100% { box-shadow: 0 0 5px #f97316; }
+        }
+        .unlock-active {
+            animation: glowing 1.5s infinite;
+            background: linear-gradient(135deg, #c2410c 0%, #ea580c 100%);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Start Screen -->
+    <div id="start-screen" class="fixed inset-0 z-[2000] bg-slate-900 flex flex-col items-center justify-center p-6 text-center interactive overflow-y-auto">
+        <div class="m-auto max-w-sm w-full my-10">
+            <div class="mb-8">
+                <div class="relative w-20 h-20 mx-auto mb-4 flex items-center justify-center">
+                    <div class="absolute inset-0 border-4 border-orange-500 rounded-full animate-spin border-t-transparent"></div>
+                    <i class="fa-solid fa-satellite text-4xl text-white"></i>
+                </div>
+                <h1 class="text-4xl font-bold text-white tech-font tracking-wider mb-2 drop-shadow-[0_0_10px_rgba(255,255,255,0.5)]">夢妹以囚</h1>
+                <h2 class="text-xl text-orange-500 tech-font tracking-[0.2em] font-bold uppercase relative inline-block">
+                    迷失於白晝
+                    <span class="absolute -bottom-2 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-orange-500 to-transparent"></span>
+                </h2>
+                <p class="text-slate-500 tracking-[0.3em] text-[10px] mt-6 uppercase">System V5.4</p>
+            </div>
+            
+            <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 w-full shadow-2xl mb-10">
+                <div class="mb-6 text-left">
+                    <label class="block text-orange-400 text-xs font-bold mb-2 uppercase tracking-widest">逃脫者代號 (名字)</label>
+                    <input type="text" id="player-name-input" placeholder="請輸入您的名字..." class="w-full bg-slate-900 text-white border border-slate-600 rounded-lg p-3 focus:outline-none focus:border-orange-500 transition-colors placeholder-slate-600">
+                </div>
+
+                <p class="text-slate-300 text-sm mb-6 text-left leading-relaxed">
+                    <strong class="text-white block mb-2">任務簡報：</strong>
+                    1. 點擊開始後，請允許<span class="text-orange-400">位置權限</span>。
+                    <br>
+                    2. 系統將自動連線至您的 GPS。
+                    <br>
+                    3. 若您不在現場，系統將偵測距離並提供傳送選項。
+                </p>
+                <button onclick="initGame()" class="w-full bg-orange-600 hover:bg-orange-500 text-white font-bold py-4 rounded-lg shadow-lg tech-font tracking-wider transition active:scale-95 border border-orange-700">
+                    啟動衛星連線 // START
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Map Container -->
+    <div id="map"></div>
+
+    <!-- UI Overlay -->
+    <div id="game-ui" class="ui-overlay hidden">
+        <div class="scan-line"></div>
+
+        <!-- Top Bar: Stats & GPS Debug -->
+        <div class="p-2 w-full">
+            <div class="flex justify-between items-start mb-2">
+                <!-- Reset Button (Top Left) -->
+                <button onclick="resetProgress()" class="bg-red-900/80 text-red-300 text-[10px] px-2 py-1 rounded border border-red-700 hover:bg-red-800 interactive pointer-events-auto z-50">
+                    <i class="fa-solid fa-trash-can mr-1"></i>重置進度
+                </button>
+            </div>
+
+            <div class="glass-panel rounded-xl p-2 flex justify-between items-center shadow-lg interactive mb-2">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-orange-900/50 flex items-center justify-center border border-orange-500/50">
+                        <i class="fa-solid fa-layer-group text-orange-400 text-sm"></i>
+                    </div>
+                    <div>
+                        <div class="text-[10px] text-slate-400 uppercase tracking-widest">Stage</div>
+                        <div class="text-sm font-bold text-white tech-font" id="stage-display">LAYER 1</div>
+                    </div>
+                </div>
+                <div class="text-right">
+                   <div id="progress-text" class="text-lg font-bold text-white tech-font">0/6</div>
+                </div>
+            </div>
+            
+            <!-- GPS Debug Info Panel -->
+            <div class="glass-panel rounded-lg p-2 flex flex-col text-[10px] text-slate-400 interactive font-mono">
+                <div class="flex justify-between">
+                    <span>GPS 狀態:</span>
+                    <span id="gps-status" class="text-orange-400 font-bold">搜尋中...</span>
+                </div>
+                <div class="flex justify-between mt-1">
+                    <span>目前座標:</span>
+                    <span id="gps-coords" class="text-white">Waiting...</span>
+                </div>
+                <div class="flex justify-between mt-1">
+                    <span>精確度:</span>
+                    <span id="gps-accuracy-val">--</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Teleport Button -->
+        <div id="teleport-container" class="absolute top-48 left-1/2 transform -translate-x-1/2 w-72 hidden interactive z-50">
+            <button onclick="teleportToSite()" id="teleport-btn" class="w-full py-3 px-4 rounded-xl bg-slate-800 border border-orange-500 text-orange-400 text-xs font-bold shadow-lg flex items-center justify-center gap-2 hover:bg-slate-700 animate-bounce">
+                <i class="fa-solid fa-plane-departure"></i> 
+                <span>距離過遠 (>500m)<br>點此傳送至花博現場測試</span>
+            </button>
+        </div>
+
+        <!-- Center Notification -->
+        <div id="unlock-btn-container" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-64 hidden interactive">
+            <button onclick="manualTriggerPuzzle()" class="w-full h-full py-6 rounded-2xl border-2 border-orange-400 text-white font-bold text-xl shadow-2xl unlock-active flex flex-col items-center justify-center gap-2">
+                <i class="fa-solid fa-unlock-keyhole text-3xl"></i>
+                <span>發現訊號</span>
+                <span class="text-xs font-normal opacity-80">點擊解碼</span>
+            </button>
+        </div>
+
+        <!-- Bottom Bar: Radar & Controls -->
+        <div class="p-4 w-full mb-12 pb-8">
+            <!-- Radar Panel -->
+            <div id="radar-panel" class="glass-panel rounded-xl p-4 mb-3 border-l-4 border-slate-600 interactive transition-colors duration-300">
+                <div class="flex justify-between items-start mb-2">
+                    <div>
+                        <h3 class="text-slate-400 text-xs uppercase tracking-wider mb-1">
+                            <i class="fa-solid fa-location-arrow mr-1"></i> 最近目標距離
+                        </h3>
+                        <div class="text-3xl font-bold text-white tech-font" id="distance-display">-- M</div>
+                    </div>
+                    <div class="text-right">
+                        <div id="target-name" class="text-orange-400 font-bold text-sm">搜尋中...</div>
+                        <div class="text-[10px] text-slate-500 mt-1">ID: <span id="target-id">--</span></div>
+                    </div>
+                </div>
+                
+                <!-- Signal Bar -->
+                <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden flex">
+                    <div id="signal-bar" class="bg-orange-600 h-full w-0 transition-all duration-300 shadow-[0_0_10px_orange]"></div>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="grid grid-cols-2 gap-3 interactive">
+                <button onclick="centerMapToUser()" class="bg-slate-800/90 text-white p-3 rounded-lg border border-slate-600 active:bg-slate-700 shadow-lg text-sm font-bold flex items-center justify-center gap-2 hover:border-orange-500 transition-colors">
+                    <i class="fa-solid fa-crosshairs"></i> 我的位置
+                </button>
+                <button onclick="toggleSimMode()" id="sim-btn" class="bg-slate-800/90 text-slate-400 p-3 rounded-lg border border-slate-600 active:bg-slate-700 shadow-lg text-sm font-bold flex items-center justify-center gap-2 hover:border-orange-500 transition-colors">
+                    <i class="fa-solid fa-person-walking"></i> 模擬: 關
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Puzzle Modal -->
+    <div id="puzzle-modal" class="modal-wrapper hidden interactive">
+        <div class="w-full max-w-md bg-slate-900 border border-orange-500/50 rounded-2xl p-5 shadow-2xl relative flex flex-col">
+            
+            <button onclick="closeModal()" class="absolute top-3 right-3 text-slate-400 hover:text-white p-2">
+                <i class="fa-solid fa-times text-xl"></i>
+            </button>
+
+            <div class="flex items-center mb-3">
+                <div class="w-10 h-10 rounded-full bg-orange-900/30 flex items-center justify-center text-orange-400 border border-orange-500/30 mr-3">
+                    <i class="fa-solid fa-file-code text-lg"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold text-white tracking-wide" id="modal-title">訊號攔截</h2>
+                    <p class="text-slate-400 text-[10px] uppercase tracking-widest" id="modal-target-name">Node Alpha</p>
+                </div>
+            </div>
+            
+            <div class="bg-slate-800/50 p-3 rounded-lg mb-3 border-l-2 border-orange-500 flex-shrink-0 max-h-[35vh] overflow-y-auto">
+                <div class="text-base text-white font-medium leading-relaxed" id="puzzle-content">
+                    ...
+                </div>
+            </div>
+
+            <div class="flex-shrink-0 w-full">
+                <input type="text" id="puzzle-answer" placeholder="輸入答案..." autocomplete="off"
+                    class="w-full bg-slate-950 border border-slate-700 text-white p-3 rounded-lg focus:outline-none focus:border-orange-500 text-center text-base mb-3 placeholder-slate-600 transition-colors">
+                
+                <div class="flex gap-2">
+                    <button onclick="closeModal()" class="flex-1 bg-slate-800 text-slate-400 text-sm py-3 rounded-lg hover:text-white border border-slate-700">
+                        稍後
+                    </button>
+                    <button onclick="checkAnswer()" class="flex-[2] bg-orange-600 hover:bg-orange-500 text-white font-bold py-3 rounded-lg shadow-lg transition active:scale-95 border border-orange-700">
+                        確認答案
+                    </button>
+                </div>
+
+                <div id="error-msg" class="mt-2 text-red-400 text-center text-xs font-bold hidden bg-red-900/20 p-2 rounded">
+                    <i class="fa-solid fa-triangle-exclamation mr-1"></i> 答案錯誤，請重新驗證。
+                </div>
+            </div>
+        </div>
+        <div class="h-48 w-full flex-shrink-0"></div>
+    </div>
+
+    <!-- Win Modal -->
+    <div id="win-modal" class="fixed inset-0 z-[4000] bg-orange-900/95 hidden flex-col items-center justify-center p-6 interactive backdrop-blur-md">
+        <div class="text-center max-w-sm">
+            <i class="fa-solid fa-unlock text-7xl text-yellow-300 mb-6 animate-bounce"></i>
+            <h2 class="text-4xl font-bold text-white mb-2 tech-font">解謎成功</h2>
+            <p class="text-orange-100 text-lg mb-10">請依此密碼，至密碼箱領取解謎成功獎品</p>
+            <button onclick="resetProgress()" class="bg-white text-orange-900 font-bold py-4 px-10 rounded-full shadow-xl hover:scale-105 transition transform">
+                重置任務 (清除進度)
+            </button>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <script>
+        // --- Game Config ---
+        const SITE_CENTER = { lat: 25.069553, lng: 121.529832 }; 
+        const UNLOCK_DISTANCE = 10; // meters
+        const STORAGE_KEY = 'dream_escape_v5_3_save'; // Updated key
+
+        const OCTAGON_BOUNDARY = [
+            [25.069871694065775, 121.5296952],
+            [25.069860761213118, 121.52997414973204],
+            [25.06966639922495, 121.53018604424003],
+            [25.0694173724769, 121.53017933871762],
+            [25.069242446068184, 121.52995269206033],
+            [25.069254593743523, 121.52968983558209],
+            [25.069425875837624, 121.5294926932234],
+            [25.069690694490337, 121.52949135211891]
+        ];
+
+        // --- Flight Data (Saturday Songshan) ---
+        const flightSchedule = [
+            { t: "08:50", c: ["B78752"] },
+            { t: "09:05", c: ["B78782"] },
+            { t: "09:35", c: ["AE362"] },
+            { t: "09:45", c: ["AE1262", "B78972"] },
+            { t: "09:55", c: ["B78802"] },
+            { t: "10:15", c: ["AE392", "FM851", "C18022", "MU8627"] },
+            { t: "10:55", c: ["CI223", "JL5041"] },
+            { t: "11:00", c: ["B78608"] },
+            { t: "11:15", c: ["AE1264"] },
+            { t: "11:40", c: ["JL097", "CI9221"] },
+            { t: "11:50", c: ["B78756", "AE1276"] },
+            { t: "11:55", c: ["AE212", "MF9030"] },
+            { t: "12:05", c: ["B7509"] },
+            { t: "12:30", c: ["B78722", "NH851", "BR2175"] },
+            { t: "12:50", c: ["ZE887"] },
+            { t: "12:55", c: ["FM819"] },
+            { t: "13:00", c: ["B78610"] },
+            { t: "13:05", c: ["TW667"] },
+            { t: "13:10", c: ["AE7902", "ZE887", "B7501", "BR2399"] },
+            { t: "13:25", c: ["AE1266", "BR189"] },
+            { t: "13:40", c: ["B78812"] },
+            { t: "13:45", c: ["AE368"] },
+            { t: "14:00", c: ["CA197", "BR2795"] },
+            { t: "14:05", c: ["B7512"] },
+            { t: "14:15", c: ["B78616"] },
+            { t: "14:20", c: ["AE1252"] },
+            { t: "15:00", c: ["AE1270"] },
+            { t: "15:05", c: ["BR191", "NH5825"] },
+            { t: "15:15", c: ["B78806"] },
+            { t: "15:30", c: ["CI261"] },
+            { t: "15:35", c: ["BR155"] },
+            { t: "15:45", c: ["B78816"] },
+            { t: "15:50", c: ["NH853", "BR2177"] },
+            { t: "15:55", c: ["AE2070"] },
+            { t: "16:15", c: ["MU5097", "FM3001", "CI8006", "AE372"] },
+            { t: "16:20", c: ["B78726"] },
+            { t: "16:45", c: ["3U3981", "B78820"] },
+            { t: "17:00", c: ["AE1272"] },
+            { t: "17:15", c: ["CI221"] },
+            { t: "17:30", c: ["B78822"] },
+            { t: "17:35", c: ["B78790"] },
+            { t: "17:45", c: ["CA187", "BR2759"] },
+            { t: "17:50", c: ["AE1274"] },
+            { t: "18:00", c: ["3U3783"] },
+            { t: "18:20", c: ["CI202", "MU8906", "FM8202", "AE1256"] },
+            { t: "18:25", c: ["B78622"] },
+            { t: "18:30", c: ["CA469", "BR2756"] },
+            { t: "18:35", c: ["AE376"] },
+            { t: "18:45", c: ["MF881"] },
+            { t: "19:45", c: ["B78728", "MF883", "AE5106"] },
+            { t: "19:55", c: ["AE1276"] },
+            { t: "20:10", c: ["AE218"] },
+            { t: "20:15", c: ["B78618"] },
+            { t: "20:25", c: ["AE396"] },
+            { t: "20:30", c: ["B78978"] },
+            { t: "20:40", c: ["AE1278"] },
+            { t: "20:45", c: ["BR155"] },
+            { t: "20:55", c: ["B78620"] },
+            { t: "21:00", c: ["JL099"] },
+            { t: "21:10", c: ["BR749"] },
+            { t: "21:15", c: ["AE378", "B78836"] },
+            { t: "21:30", c: ["B7512"] },
+            { t: "21:40", c: ["B78730"] },
+            { t: "21:45", c: ["BR771", "CA5513"] },
+            { t: "22:00", c: ["BR155"] },
+            { t: "22:05", c: ["AE386", "AE1258"] }
+        ];
+
+        // --- State ---
+        let map;
+        let userMarker;
+        let accuracyCircle;
+        let targetMarkers = [];
+        let userPos = { lat: 0, lng: 0 };
+        let objectives = []; 
+        let isSimulating = false;
+        let watchId;
+        let nearestObjective = null;
+        let currentStage = 1;
+        let playerName = "逃脫者";
+
+        // --- Puzzles ---
+        // Note: riddle text with {name} placeholder for dynamic replacement
+        const rawPuzzleData = [
+            // Stage 1
+            // All coordinates slightly adjusted to be strictly INSIDE the octagon boundary
+            { id: "s1_1", stage: 1, name: "訊號攔截點 01", lat: 25.06975, lng: 121.52985, riddle: "根據科學理論，從海平面開始每往上每升高100公尺，氣溫就下降0.6℃。哥哥帶著{name}準備起飛，已知當日海平面的溫度是20℃，當哥哥和{name}抵達海拔3400公尺的高度時，該地的溫度是？度。", answer: "-0.4" },
+            { id: "s1_2", stage: 1, name: "訊號攔截點 02", lat: 25.06940, lng: 121.53000, riddle: "請問卡面「奔夏一刻」中，店員喊了什麼口號讓哥哥立刻動身買飲料？", answer: "走過路過不要錯過！爆款新品暴打檸檬茶買一送一，女朋友喝到都感動得哭了！" },
+            { id: "s1_3", stage: 1, name: "訊號攔截點 03", lat: 25.06935, lng: 121.52960, riddle: `<div class="flex flex-col items-center"><img src="https://i.meee.com.tw/AZXRpN1.jpg" class="w-full max-h-[120px] object-contain rounded-lg border border-slate-600 mb-2 shadow-md" alt="Mystery Card"><span>請問這張卡面名稱為？</span></div>`, answer: "灼頻超載" },
+            // Moved s1_4 slightly East to be safer (from 121.52955 to 121.52965)
+            { id: "s1_4", stage: 1, name: "訊號攔截點 04", lat: 25.06960, lng: 121.52965, riddle: "請問在熱舞卡活動劇情中，哥哥和主控比賽換什麼東西的速度？", answer: "輪胎" },
+            { id: "s1_5", stage: 1, name: "訊號攔截點 05", lat: 25.06950, lng: 121.52990, riddle: "請問生理期時，哥哥會給主控什麼圖案的毯子？", answer: "小豹" },
+            { id: "s1_6", stage: 1, name: "訊號攔截點 06", lat: 25.06965, lng: 121.52970, riddle: "請問在單人月卡活動劇情汪汪特輯中，哥哥和主控照顧的狗狗叫什麼名字？", answer: "哼唧" },
+            
+            // Stage 2
+            { id: "s2_1", stage: 2, name: "加密訊號源 Alpha", lat: 25.06980, lng: 121.52970, riddle: "請問現場飛機模型上的代號是什麼?", answer: "FY26" },
+            { id: "s2_2", stage: 2, name: "加密訊號源 Beta", lat: 25.06930, lng: 121.53010, riddle: "請依照目前時間，輸入降落松山機場的航班<br><span class='text-xs text-orange-400 block mt-2'>*參考週六松山機場航班表，答案為航班代碼 (如: BR123)<br>*若有標記共掛航班，則輸入哪一個皆可</span>", answer: "DYNAMIC_FLIGHT" },
+            
+            // Stage 3 (Replaces Final Lock)
+            { id: "s3_final", stage: 3, name: "最終謎題", lat: 25.069553, lng: 121.529832, riddle: "請找尋迷宮現場中切半的蘋果，獲得其中密碼以解鎖密碼箱。", answer: "1416" }
+        ];
+
+        // Load data on window load to check for save
+        window.onload = function() {
+            const savedData = localStorage.getItem(STORAGE_KEY);
+            if (savedData) {
+                const parsed = JSON.parse(savedData);
+                playerName = parsed.playerName || "逃脫者";
+                initGame(true); // True indicates loading from save
+            }
+        };
+
+        function initGame(isLoadFromSave = false) {
+            if (!isLoadFromSave) {
+                // New Game Logic
+                const inputName = document.getElementById('player-name-input').value.trim();
+                playerName = inputName || "逃脫者"; 
+                // Initialize clean objectives
+                objectives = JSON.parse(JSON.stringify(rawPuzzleData)).map(d => ({...d, solved: false}));
+                currentStage = 1;
+                saveProgress();
+            } else {
+                // Load Logic
+                const savedData = JSON.parse(localStorage.getItem(STORAGE_KEY));
+                playerName = savedData.playerName;
+                currentStage = savedData.currentStage;
+                // Merge saved solved status with raw data
+                objectives = JSON.parse(JSON.stringify(rawPuzzleData)).map(d => {
+                    const savedObj = savedData.objectives.find(s => s.id === d.id);
+                    return { ...d, solved: savedObj ? savedObj.solved : false };
+                });
+            }
+
+            // UI Setup
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-ui').classList.remove('hidden');
+            isSimulating = false;
+
+            // Map Setup
+            if (!map) {
+                map = L.map('map', { zoomControl: false }).setView([SITE_CENTER.lat, SITE_CENTER.lng], 20);
+                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                    maxNativeZoom: 19, maxZoom: 22, attribution: 'Tiles &copy; Esri'
+                }).addTo(map);
+                L.polygon(OCTAGON_BOUNDARY, {
+                    color: '#f97316', weight: 2, dashArray: '5, 10', fillColor: '#f97316', fillOpacity: 0.1
+                }).addTo(map);
+                map.on('click', (e) => { if(isSimulating) updatePosition(e.latlng.lat, e.latlng.lng, 0); });
+            }
+
+            updateGameStage();
+            startTracking();
+        }
+
+        function saveProgress() {
+            const dataToSave = {
+                playerName: playerName,
+                currentStage: currentStage,
+                objectives: objectives.map(o => ({ id: o.id, solved: o.solved })) 
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
+        }
+
+        function resetProgress() {
+            if(confirm("確定要重置所有進度嗎？這將會清除您當前的解謎狀態。")) {
+                localStorage.removeItem(STORAGE_KEY);
+                location.reload();
+            }
+        }
+
+        function startTracking() {
+            const gpsStatus = document.getElementById('gps-status');
+            gpsStatus.innerText = "正在連線衛星...";
+            gpsStatus.className = "text-yellow-400 font-bold animate-pulse";
+
+            if ("geolocation" in navigator) {
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => handleLocationUpdate(pos.coords),
+                    (err) => console.warn("Initial Lock Failed", err),
+                    { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+                );
+                watchId = navigator.geolocation.watchPosition(
+                    (pos) => handleLocationUpdate(pos.coords),
+                    (err) => {
+                        console.warn(err);
+                        gpsStatus.innerText = "訊號遺失";
+                        gpsStatus.className = "text-red-500 font-bold";
+                    },
+                    { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+                );
+            } else {
+                alert("瀏覽器不支援定位");
+                enableSimModeFallback();
+            }
+        }
+
+        function handleLocationUpdate(coords) {
+            if(isSimulating) return;
+            document.getElementById('gps-status').innerText = "已鎖定 (Live)";
+            document.getElementById('gps-status').className = "text-orange-400 font-bold";
+            document.getElementById('gps-coords').innerText = `${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}`;
+            document.getElementById('gps-accuracy-val').innerText = `±${Math.round(coords.accuracy)}m`;
+
+            const distToSite = getDistance(coords.latitude, coords.longitude, SITE_CENTER.lat, SITE_CENTER.lng);
+            const teleportContainer = document.getElementById('teleport-container');
+            const teleportBtn = document.getElementById('teleport-btn');
+
+            if (distToSite > 500) {
+                teleportContainer.classList.remove('hidden');
+                teleportBtn.innerHTML = `<i class="fa-solid fa-plane-departure"></i> <span>距離過遠 (>500m)<br>點此傳送至花博現場測試</span>`;
+            } else {
+                teleportContainer.classList.add('hidden');
+            }
+            updatePosition(coords.latitude, coords.longitude, coords.accuracy);
+        }
+
+        function enableSimModeFallback() {
+            teleportToSite();
+            toggleSimMode();
+        }
+
+        function teleportToSite() {
+            const startLat = 25.0693;
+            const startLng = 121.5298;
+            updatePosition(startLat, startLng, 0); 
+            map.setView([SITE_CENTER.lat, SITE_CENTER.lng], 20);
+            document.getElementById('teleport-container').classList.add('hidden');
+            if(!isSimulating) toggleSimMode();
+        }
+
+        function updateGameStage() {
+            const s1Total = objectives.filter(o => o.stage === 1).length;
+            const s1Solved = objectives.filter(o => o.stage === 1 && o.solved).length;
+
+            if (s1Solved < s1Total) {
+                currentStage = 1;
+                document.getElementById('stage-display').innerText = "LAYER 1";
+                document.getElementById('stage-display').className = "text-sm font-bold text-orange-400 tech-font";
+                document.getElementById('progress-text').innerText = `${s1Solved}/${s1Total}`;
+            } else {
+                const s2Total = objectives.filter(o => o.stage === 2).length;
+                const s2Solved = objectives.filter(o => o.stage === 2 && o.solved).length;
+
+                if (s2Solved < s2Total) {
+                    currentStage = 2;
+                    document.getElementById('stage-display').innerText = "LAYER 2";
+                    document.getElementById('stage-display').className = "text-sm font-bold text-yellow-400 tech-font";
+                    document.getElementById('progress-text').innerText = `${s2Solved}/${s2Total}`;
+                } else {
+                    currentStage = 3;
+                    document.getElementById('stage-display').innerText = "FINAL";
+                    document.getElementById('stage-display').className = "text-sm font-bold text-red-500 tech-font animate-pulse";
+                    document.getElementById('progress-text').innerText = "OPEN";
+                }
+            }
+            renderMarkers();
+        }
+
+        function renderMarkers() {
+            targetMarkers.forEach(m => map.removeLayer(m));
+            targetMarkers = [];
+            const visibleObjectives = objectives.filter(obj => obj.stage === currentStage && !obj.solved);
+            visibleObjectives.forEach(obj => {
+                let color = obj.stage === 1 ? '#f97316' : (obj.stage === 2 ? '#facc15' : '#f87171');
+                const icon = L.divIcon({
+                    className: 'custom-div-icon',
+                    html: `<div style="color: ${color}; font-size: 24px; filter: drop-shadow(0 0 5px ${color}); animation: pulse 2s infinite;"><i class="fa-solid fa-location-dot"></i></div>`,
+                    iconSize: [30, 30],
+                    iconAnchor: [15, 30]
+                });
+                const marker = L.marker([obj.lat, obj.lng], {icon: icon})
+                    .addTo(map)
+                    .bindPopup(`<b style="color:#333">${obj.name}</b><br>解鎖距離: ${UNLOCK_DISTANCE}m`);
+                targetMarkers.push(marker);
+            });
+            checkProximity();
+        }
+
+        function updatePosition(lat, lng, acc) {
+            userPos = { lat, lng };
+            if (!userMarker) {
+                const icon = L.divIcon({
+                    className: 'custom-div-icon',
+                    html: `<div class="radar-pulse"></div>`,
+                    iconSize: [20, 20],
+                    iconAnchor: [10, 10]
+                });
+                userMarker = L.marker([lat, lng], {icon: icon}).addTo(map);
+                accuracyCircle = L.circle([lat, lng], {
+                    radius: acc || 10, color: '#38bdf8', fillColor: '#38bdf8', fillOpacity: 0.1, weight: 1
+                }).addTo(map);
+            } else {
+                userMarker.setLatLng([lat, lng]);
+                if(accuracyCircle) {
+                    accuracyCircle.setLatLng([lat, lng]);
+                    accuracyCircle.setRadius(acc || 10);
+                }
+            }
+            checkProximity();
+        }
+
+        function checkProximity() {
+            const stageObjectives = objectives.filter(o => o.stage === currentStage && !o.solved);
+            let minDist = 99999;
+            let closestObj = null;
+            stageObjectives.forEach(obj => {
+                const d = getDistance(userPos.lat, userPos.lng, obj.lat, obj.lng);
+                if(d < minDist) { minDist = d; closestObj = obj; }
+            });
+            nearestObjective = closestObj;
+            updateRadarUI(minDist, closestObj);
+        }
+
+        function updateRadarUI(dist, obj) {
+            const distDisplay = document.getElementById('distance-display');
+            const targetName = document.getElementById('target-name');
+            const targetId = document.getElementById('target-id');
+            const signalBar = document.getElementById('signal-bar');
+            const panel = document.getElementById('radar-panel');
+            const unlockContainer = document.getElementById('unlock-btn-container');
+
+            if (!obj) {
+                distDisplay.innerText = "-- M";
+                targetName.innerText = "等待下一階段...";
+                targetId.innerText = "--";
+                unlockContainer.classList.add('hidden');
+                return;
+            }
+
+            distDisplay.innerText = Math.round(dist) + " M";
+            targetName.innerText = obj.name;
+            targetId.innerText = `ID: ${obj.id}`;
+
+            let glowColor = currentStage === 1 ? 'orange' : (currentStage === 2 ? 'yellow' : 'red');
+            let barColor = currentStage === 1 ? 'bg-orange-500' : (currentStage === 2 ? 'bg-yellow-500' : 'bg-red-500');
+            let pct = Math.max(5, Math.min(100, 100 - (dist / 1.5)));
+            if (dist > 150) pct = 5;
+            signalBar.className = `h-full w-0 transition-all duration-300 shadow-[0_0_10px_${glowColor}] ${barColor}`;
+            signalBar.style.width = `${pct}%`;
+
+            if (dist <= UNLOCK_DISTANCE) {
+                panel.classList.replace('border-slate-600', 'border-white');
+                panel.style.background = "rgba(255, 255, 255, 0.1)";
+                unlockContainer.classList.remove('hidden');
+                const modal = document.getElementById('puzzle-modal');
+                if (modal.classList.contains('hidden') && !obj.hasAutoTriggered) {
+                    // Manual trigger is safer, but button is visible
+                }
+            } else {
+                panel.classList.replace('border-white', 'border-slate-600');
+                panel.style.background = "rgba(15, 23, 42, 0.9)";
+                unlockContainer.classList.add('hidden');
+            }
+        }
+
+        // Helper: Find valid flight codes based on current time
+        function findNearestFlights() {
+            const now = new Date();
+            const currentTotalMins = now.getHours() * 60 + now.getMinutes();
+            
+            // Map schedules to total minutes and differences
+            const diffs = flightSchedule.map(f => {
+                const [h, m] = f.t.split(":").map(Number);
+                const flightTotalMins = h * 60 + m;
+                // Calculate absolute difference (handling day wrap could be added, but simple abs diff is okay for static daily schedule)
+                let diff = Math.abs(flightTotalMins - currentTotalMins);
+                // Handle near midnight cases (e.g. 23:55 vs 00:05)
+                if (diff > 720) diff = 1440 - diff; 
+                return { ...f, diff };
+            });
+
+            // Find minimum difference
+            diffs.sort((a, b) => a.diff - b.diff);
+            const minDiff = diffs[0].diff;
+            
+            // Get all flights with that minimum difference
+            const candidates = diffs.filter(d => d.diff === minDiff);
+            
+            // Flatten all codes from candidates
+            return candidates.flatMap(c => c.c);
+        }
+
+        function manualTriggerPuzzle() {
+            if(!nearestObjective) return;
+            const modal = document.getElementById('puzzle-modal');
+            document.getElementById('modal-target-name').innerText = nearestObjective.name;
+            
+            let riddleText = nearestObjective.riddle.replace(/\{name\}/g, playerName).replace(/妹妹/g, playerName);
+            
+            // Dynamic check for flight puzzle
+            if(nearestObjective.id === 's2_2') {
+                const now = new Date();
+                const timeStr = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+                riddleText = riddleText.replace("依照目前時間", `依照目前時間 (${timeStr})`);
+            }
+
+            document.getElementById('puzzle-content').innerHTML = riddleText;
+            
+            document.getElementById('puzzle-answer').value = "";
+            document.getElementById('error-msg').classList.add('hidden');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('unlock-btn-container').classList.add('hidden');
+        }
+
+        function checkAnswer() {
+            const input = document.getElementById('puzzle-answer').value.trim();
+            if(!nearestObjective) return;
+            
+            let isCorrect = false;
+
+            // Strict check for "小豹"
+            if (nearestObjective.id === 's1_5') {
+                isCorrect = (input === '小豹');
+            } 
+            // Special handling for Flight Puzzle
+            else if (nearestObjective.id === 's2_2') {
+                const validCodes = findNearestFlights();
+                const upperInput = input.toUpperCase();
+                // Check if input matches any valid code
+                if (validCodes.some(code => code === upperInput)) {
+                    isCorrect = true;
+                } else {
+                    console.log("Valid answers were:", validCodes); // For debugging if needed
+                }
+            } else {
+                // Normal Logic for others
+                const isLongAnswer = nearestObjective.answer.length > 10;
+                if (isLongAnswer) {
+                    if (input.includes("暴打檸檬茶") && input.includes("女朋友")) {
+                        isCorrect = true;
+                    } else if (input === nearestObjective.answer) {
+                        isCorrect = true;
+                    }
+                } else {
+                    isCorrect = input.includes(nearestObjective.answer) || input === nearestObjective.answer;
+                }
+            }
+
+            if (isCorrect) {
+                closeModal();
+                nearestObjective.solved = true;
+                
+                let successMsg = `✅ 解鎖成功！`;
+                alert(successMsg);
+                
+                saveProgress();
+                updateGameStage();
+                
+                // End Game Logic: When Stage 3 (id s3_final) is solved
+                if (nearestObjective.id === 's3_final') {
+                     setTimeout(() => {
+                        document.getElementById('win-modal').classList.remove('hidden');
+                        document.getElementById('win-modal').classList.add('flex');
+                    }, 500);
+                }
+            } else {
+                const err = document.getElementById('error-msg');
+                err.innerHTML = `<i class="fa-solid fa-circle-xmark"></i> 答案錯誤，請重新驗證。`;
+                err.classList.remove('hidden');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('puzzle-modal').classList.add('hidden');
+            document.getElementById('puzzle-modal').classList.remove('flex');
+            checkProximity(); 
+        }
+
+        function centerMapToUser() {
+            if(userPos.lat !== 0) map.setView([userPos.lat, userPos.lng], 20);
+            else alert("尚未獲取 GPS 位置，請稍候...");
+        }
+
+        function toggleSimMode() {
+            isSimulating = !isSimulating;
+            const btn = document.getElementById('sim-btn');
+            if (isSimulating) {
+                btn.innerHTML = `<i class="fa-solid fa-person-walking text-orange-400"></i> <span class="text-orange-400">模擬: 開</span>`;
+                alert("【模擬模式已開啟】\n\n點擊地圖任意處移動。\n請按照任務提示順序解謎！");
+            } else {
+                btn.innerHTML = `<i class="fa-solid fa-person-walking"></i> 模擬: 關`;
+            }
+        }
+
+        function getDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371e3;
+            const φ1 = lat1 * Math.PI/180;
+            const φ2 = lat2 * Math.PI/180;
+            const Δφ = (lat2-lat1) * Math.PI/180;
+            const Δλ = (lon2-lon1) * Math.PI/180;
+            const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) + Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ/2) * Math.sin(Δλ/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+    </script>
+</body>
+</html>
