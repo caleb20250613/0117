@@ -46,7 +46,8 @@
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            padding-bottom: max(20px, env(safe-area-inset-bottom));
+            /* Reduced padding to move elements lower */
+            padding-bottom: max(10px, env(safe-area-inset-bottom));
         }
         .interactive {
             pointer-events: auto;
@@ -131,7 +132,7 @@
                     迷失於白晝
                     <span class="absolute -bottom-2 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-orange-500 to-transparent"></span>
                 </h2>
-                <p class="text-slate-500 tracking-[0.3em] text-[10px] mt-6 uppercase">System V5.4</p>
+                <p class="text-slate-500 tracking-[0.3em] text-[10px] mt-6 uppercase">System V5.8</p>
             </div>
             
             <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 w-full shadow-2xl mb-10">
@@ -221,7 +222,8 @@
         </div>
 
         <!-- Bottom Bar: Radar & Controls -->
-        <div class="p-4 w-full mb-12 pb-8">
+        <!-- Shifted lower: mb-1 (was mb-4), pb-2 (was pb-6) -->
+        <div class="p-4 w-full mb-1 pb-2"> 
             <!-- Radar Panel -->
             <div id="radar-panel" class="glass-panel rounded-xl p-4 mb-3 border-l-4 border-slate-600 interactive transition-colors duration-300">
                 <div class="flex justify-between items-start mb-2">
@@ -305,7 +307,7 @@
         <div class="text-center max-w-sm">
             <i class="fa-solid fa-unlock text-7xl text-yellow-300 mb-6 animate-bounce"></i>
             <h2 class="text-4xl font-bold text-white mb-2 tech-font">解謎成功</h2>
-            <p class="text-orange-100 text-lg mb-10">請依此密碼，至密碼箱領取解謎成功獎品</p>
+            <p class="text-orange-100 text-lg mb-10">請依此密碼，至現場白色密碼箱領取通關紀念品</p>
             <button onclick="resetProgress()" class="bg-white text-orange-900 font-bold py-4 px-10 rounded-full shadow-xl hover:scale-105 transition transform">
                 重置任務 (清除進度)
             </button>
@@ -319,7 +321,7 @@
         // --- Game Config ---
         const SITE_CENTER = { lat: 25.069553, lng: 121.529832 }; 
         const UNLOCK_DISTANCE = 10; // meters
-        const STORAGE_KEY = 'dream_escape_v5_3_save'; // Updated key
+        const STORAGE_KEY = 'dream_escape_v5_6_save'; // Updated key
 
         const OCTAGON_BOUNDARY = [
             [25.069871694065775, 121.5296952],
@@ -332,7 +334,8 @@
             [25.069690694490337, 121.52949135211891]
         ];
 
-        // --- Flight Data (Saturday Songshan) ---
+        // --- Flight Data (Updated from CSV) ---
+        // Times are HH:MM
         const flightSchedule = [
             { t: "08:50", c: ["B78752"] },
             { t: "09:05", c: ["B78782"] },
@@ -342,7 +345,7 @@
             { t: "10:15", c: ["AE392", "FM851", "C18022", "MU8627"] },
             { t: "10:55", c: ["CI223", "JL5041"] },
             { t: "11:00", c: ["B78608"] },
-            { t: "11:15", c: ["AE1264"] },
+            { t: "11:15", c: ["AE1264", "FM801"] },
             { t: "11:40", c: ["JL097", "CI9221"] },
             { t: "11:50", c: ["B78756", "AE1276"] },
             { t: "11:55", c: ["AE212", "MF9030"] },
@@ -420,17 +423,17 @@
         const rawPuzzleData = [
             // Stage 1
             // All coordinates slightly adjusted to be strictly INSIDE the octagon boundary
-            { id: "s1_1", stage: 1, name: "訊號攔截點 01", lat: 25.06975, lng: 121.52985, riddle: "根據科學理論，從海平面開始每往上每升高100公尺，氣溫就下降0.6℃。哥哥帶著{name}準備起飛，已知當日海平面的溫度是20℃，當哥哥和{name}抵達海拔3400公尺的高度時，該地的溫度是？度。", answer: "-0.4" },
-            { id: "s1_2", stage: 1, name: "訊號攔截點 02", lat: 25.06940, lng: 121.53000, riddle: "請問卡面「奔夏一刻」中，店員喊了什麼口號讓哥哥立刻動身買飲料？", answer: "走過路過不要錯過！爆款新品暴打檸檬茶買一送一，女朋友喝到都感動得哭了！" },
+            { id: "s1_1", stage: 1, name: "訊號攔截點 01", lat: 25.06975, lng: 121.52985, riddle: "根據科學理論，從海平面開始每往上每升高100公尺，氣溫就下降0.6℃。夏以晝帶著{name}準備起飛，已知當日海平面的溫度是20℃，當夏以晝和{name}抵達海拔3400公尺的高度時，該地的溫度是？度。", answer: "-0.4" },
+            { id: "s1_2", stage: 1, name: "訊號攔截點 02", lat: 25.06940, lng: 121.53000, riddle: "請問卡面「奔夏一刻」中，店員喊了什麼口號讓夏以晝立刻動身買飲料？", answer: "走過路過不要錯過！爆款新品暴打檸檬茶買一送一，女朋友喝到都感動得哭了！" },
             { id: "s1_3", stage: 1, name: "訊號攔截點 03", lat: 25.06935, lng: 121.52960, riddle: `<div class="flex flex-col items-center"><img src="https://i.meee.com.tw/AZXRpN1.jpg" class="w-full max-h-[120px] object-contain rounded-lg border border-slate-600 mb-2 shadow-md" alt="Mystery Card"><span>請問這張卡面名稱為？</span></div>`, answer: "灼頻超載" },
             // Moved s1_4 slightly East to be safer (from 121.52955 to 121.52965)
-            { id: "s1_4", stage: 1, name: "訊號攔截點 04", lat: 25.06960, lng: 121.52965, riddle: "請問在熱舞卡活動劇情中，哥哥和主控比賽換什麼東西的速度？", answer: "輪胎" },
-            { id: "s1_5", stage: 1, name: "訊號攔截點 05", lat: 25.06950, lng: 121.52990, riddle: "請問生理期時，哥哥會給主控什麼圖案的毯子？", answer: "小豹" },
-            { id: "s1_6", stage: 1, name: "訊號攔截點 06", lat: 25.06965, lng: 121.52970, riddle: "請問在單人月卡活動劇情汪汪特輯中，哥哥和主控照顧的狗狗叫什麼名字？", answer: "哼唧" },
+            { id: "s1_4", stage: 1, name: "訊號攔截點 04", lat: 25.06960, lng: 121.52965, riddle: "請問在熱舞卡活動劇情中，夏以晝和{name}比賽換什麼東西的速度？", answer: "輪胎" },
+            { id: "s1_5", stage: 1, name: "訊號攔截點 05", lat: 25.06950, lng: 121.52990, riddle: "請問生理期時，夏以晝會給{name}什麼圖案的毯子？", answer: "小豹" },
+            { id: "s1_6", stage: 1, name: "訊號攔截點 06", lat: 25.06965, lng: 121.52970, riddle: "請問在單人月卡活動劇情汪汪特輯中，夏以晝和{name}照顧的狗狗叫什麼名字？", answer: "哼唧" },
             
             // Stage 2
-            { id: "s2_1", stage: 2, name: "加密訊號源 Alpha", lat: 25.06980, lng: 121.52970, riddle: "請問現場飛機模型上的代號是什麼?", answer: "FY26" },
-            { id: "s2_2", stage: 2, name: "加密訊號源 Beta", lat: 25.06930, lng: 121.53010, riddle: "請依照目前時間，輸入降落松山機場的航班<br><span class='text-xs text-orange-400 block mt-2'>*參考週六松山機場航班表，答案為航班代碼 (如: BR123)<br>*若有標記共掛航班，則輸入哪一個皆可</span>", answer: "DYNAMIC_FLIGHT" },
+            { id: "s2_1", stage: 2, name: "加密訊號源 Alpha", lat: 25.06980, lng: 121.52970, riddle: "請問現場飛機模型上的代號是什麼?", answer: "FY-26" },
+            { id: "s2_2", stage: 2, name: "加密訊號源 Beta", lat: 25.06945, lng: 121.52995, riddle: "請依照目前時間，輸入降落松山機場的航班<br><span class='text-xs text-orange-400 block mt-2'>*參考週六松山機場航班表，答案為航班代碼 (如: BR123)<br>*若有標記共掛航班，則輸入哪一個皆可</span>", answer: "DYNAMIC_FLIGHT" },
             
             // Stage 3 (Replaces Final Lock)
             { id: "s3_final", stage: 3, name: "最終謎題", lat: 25.069553, lng: 121.529832, riddle: "請找尋迷宮現場中切半的蘋果，獲得其中密碼以解鎖密碼箱。", answer: "1416" }
@@ -689,31 +692,55 @@
             }
         }
 
-        // Helper: Find valid flight codes based on current time
+        // Helper: Find nearest past flight based on current time
         function findNearestFlights() {
             const now = new Date();
+            // Get current minutes since midnight
             const currentTotalMins = now.getHours() * 60 + now.getMinutes();
             
-            // Map schedules to total minutes and differences
-            const diffs = flightSchedule.map(f => {
+            // Filter flights that are scheduled for or BEFORE current time
+            // Sort by time descending to get the closest one
+            // We need to parse HH:MM strings
+            
+            const pastFlights = [];
+            
+            flightSchedule.forEach(f => {
                 const [h, m] = f.t.split(":").map(Number);
-                const flightTotalMins = h * 60 + m;
-                // Calculate absolute difference (handling day wrap could be added, but simple abs diff is okay for static daily schedule)
-                let diff = Math.abs(flightTotalMins - currentTotalMins);
-                // Handle near midnight cases (e.g. 23:55 vs 00:05)
-                if (diff > 720) diff = 1440 - diff; 
-                return { ...f, diff };
+                const flightMins = h * 60 + m;
+                
+                if (flightMins <= currentTotalMins) {
+                    pastFlights.push({
+                        time: flightMins,
+                        codes: f.c
+                    });
+                }
             });
-
-            // Find minimum difference
-            diffs.sort((a, b) => a.diff - b.diff);
-            const minDiff = diffs[0].diff;
             
-            // Get all flights with that minimum difference
-            const candidates = diffs.filter(d => d.diff === minDiff);
+            // Sort descending (latest first)
+            pastFlights.sort((a, b) => b.time - a.time);
             
-            // Flatten all codes from candidates
-            return candidates.flatMap(c => c.c);
+            // If no flights have landed yet today (e.g. very early morning), 
+            // the logic implies checking yesterday's last flight or simply saying none.
+            // But for game continuity, let's assume we take the *last available flight in the schedule* // if current time is before the first flight.
+            
+            if (pastFlights.length === 0) {
+                // Return the last flight of the day from the schedule
+                // Get the one with highest minutes from raw schedule
+                let maxMins = -1;
+                let lastFlight = null;
+                flightSchedule.forEach(f => {
+                    const [h, m] = f.t.split(":").map(Number);
+                    const fm = h * 60 + m;
+                    if (fm > maxMins) {
+                        maxMins = fm;
+                        lastFlight = f.c;
+                    }
+                });
+                return lastFlight || [];
+            }
+            
+            // Return the codes for the most recent past flight
+            return pastFlights[0].codes;
         }
 
         function manualTriggerPuzzle() {
@@ -763,7 +790,7 @@
                 // Normal Logic for others
                 const isLongAnswer = nearestObjective.answer.length > 10;
                 if (isLongAnswer) {
-                    if (input.includes("暴打檸檬茶") && input.includes("女朋友")) {
+                    if (input.includes("走過路過不要錯過") && input.includes("爆款新品暴打檸檬茶買一送一") && input.includes("女朋友")) {
                         isCorrect = true;
                     } else if (input === nearestObjective.answer) {
                         isCorrect = true;
