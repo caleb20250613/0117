@@ -306,8 +306,8 @@
     <div id="win-modal" class="fixed inset-0 z-[4000] bg-orange-900/95 hidden flex-col items-center justify-center p-6 interactive backdrop-blur-md">
         <div class="text-center max-w-sm">
             <i class="fa-solid fa-unlock text-7xl text-yellow-300 mb-6 animate-bounce"></i>
-            <h2 class="text-4xl font-bold text-white mb-2 tech-font">解謎成功</h2>
-            <p class="text-orange-100 text-lg mb-10">請依此密碼，至現場白色密碼箱領取通關紀念品</p>
+           // <h2 class="text-4xl font-bold text-white mb-2 tech-font">最終層</h2>
+            <p class="text-orange-100 text-lg mb-10">請依迷宮現場切半蘋果中的密碼，至現場白色密碼箱領取通關紀念品</p>
             <button onclick="resetProgress()" class="bg-white text-orange-900 font-bold py-4 px-10 rounded-full shadow-xl hover:scale-105 transition transform">
                 重置任務 (清除進度)
             </button>
@@ -432,11 +432,11 @@
             { id: "s1_6", stage: 1, name: "訊號攔截點 06", lat: 25.06965, lng: 121.52970, riddle: "請問在單人月卡活動劇情汪汪特輯中，夏以晝和{name}照顧的狗狗叫什麼名字？", answer: "哼唧" },
             
             // Stage 2
-            { id: "s2_1", stage: 2, name: "加密訊號源 Alpha", lat: 25.06980, lng: 121.52970, riddle: "請問現場飛機模型上的代號是什麼?", answer: "FY-26" },
-            { id: "s2_2", stage: 2, name: "加密訊號源 Beta", lat: 25.06945, lng: 121.52995, riddle: "請依照目前時間，輸入降落松山機場的航班<br><span class='text-xs text-orange-400 block mt-2'>*參考週六松山機場航班表，答案為航班代碼 (如: BR123)<br>*若有標記共掛航班，則輸入哪一個皆可</span>", answer: "DYNAMIC_FLIGHT" },
+            { id: "s2_1", stage: 2, name: "加密結構層 A", lat: 25.06980, lng: 121.52970, riddle: "請問現場飛機模型上的代號是什麼?", answer: "FY-26" },
+            { id: "s2_2", stage: 2, name: "加密結構層 B", lat: 25.06945, lng: 121.52995, riddle: "請依照目前時間，輸入最近一班降落松山機場的航班<br><span class='text-xs text-orange-400 block mt-2'>*參考週六松山機場國內/國際航班表，答案為航班代碼 (如: BR123)<br>*若當前時間無航班，則以最近一班已降落航班為主。</span>", answer: "DYNAMIC_FLIGHT" },
             
             // Stage 3 (Replaces Final Lock)
-            { id: "s3_final", stage: 3, name: "最終謎題", lat: 25.069553, lng: 121.529832, riddle: "請找尋迷宮現場中切半的蘋果，獲得其中密碼以解鎖密碼箱。", answer: "1416" }
+            { id: "s3_final", stage: 3, name: "最終層", lat: 25.069553, lng: 121.529832, riddle: "請找尋迷宮現場中切半的蘋果，獲得其中密碼以解鎖密碼箱。", answer: "1416" }
         ];
 
         // Load data on window load to check for save
@@ -546,7 +546,7 @@
 
             if (distToSite > 500) {
                 teleportContainer.classList.remove('hidden');
-                teleportBtn.innerHTML = `<i class="fa-solid fa-plane-departure"></i> <span>距離過遠 (>500m)<br>點此傳送至花博現場測試</span>`;
+                teleportBtn.innerHTML = `<i class="fa-solid fa-plane-departure"></i> <span>距離過遠 (>500m)<br>點此傳送至迷宮現場測試</span>`;
             } else {
                 teleportContainer.classList.add('hidden');
             }
@@ -804,7 +804,7 @@
                 closeModal();
                 nearestObjective.solved = true;
                 
-                let successMsg = `✅ 解鎖成功！`;
+                let successMsg = `🔓解密成功！`;
                 alert(successMsg);
                 
                 saveProgress();
@@ -859,3 +859,4 @@
     </script>
 </body>
 </html>
+
